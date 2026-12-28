@@ -1,4 +1,4 @@
-import { Sparkles, Calendar, Check, DollarSign, CheckSquare, StickyNote } from 'lucide-react';
+import { Sparkles, Calendar, Check, DollarSign, CheckSquare, StickyNote, Archive } from 'lucide-react';
 import type { Language } from '@/lib/i18n';
 import type { ChatMessage, PrefilledData } from '@/types';
 import { formatPrefilledSummary } from '../proposalValidator';
@@ -54,6 +54,8 @@ export function ProposalCard({ message, lang, onOpenModal }: ProposalCardProps) 
             <CheckSquare size={13} />
           ) : data.type === 'note' ? (
             <StickyNote size={13} />
+          ) : data.type === 'archive_schedule' ? (
+            <Archive size={13} />
           ) : (
             <Calendar size={13} />
           )}
@@ -67,7 +69,9 @@ export function ProposalCard({ message, lang, onOpenModal }: ProposalCardProps) 
                   ? data.mode === 'append'
                     ? 'Tambah Catatan'
                     : 'Catatan'
-                  : 'Acara'
+                  : data.type === 'archive_schedule'
+                    ? 'Arsip Jadwal'
+                    : 'Acara'
             : data.type === 'expense'
               ? 'Expense'
               : data.type === 'task'
@@ -76,7 +80,9 @@ export function ProposalCard({ message, lang, onOpenModal }: ProposalCardProps) 
                   ? data.mode === 'append'
                     ? 'Append Note'
                     : 'Note'
-                  : 'Schedule Event'}
+                  : data.type === 'archive_schedule'
+                    ? 'Schedule Archive'
+                    : 'Schedule Event'}
         </span>
         {message.actionStatus === 'saved' ? (
           <span

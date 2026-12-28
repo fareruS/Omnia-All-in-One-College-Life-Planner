@@ -179,7 +179,7 @@ export function extractProposalFromResponse(response: AskOmniResponse): Prefille
     const raw = block.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
     pushParsed(raw);
   }
-  const actionJsonMatch = response.reply.match(/\{[\s\S]*?"(?:action|name)"\s*:\s*"(?:propose_calendar_event|schedule_event|propose_task|propose_expense|propose_note)"[\s\S]*?\}(?:\s*\})?/g) || [];
+  const actionJsonMatch = response.reply.match(/\{[\s\S]*?"(?:action|name)"\s*:\s*"(?:propose_calendar_event|schedule_event|propose_task|propose_expense|propose_note|propose_archive_schedule)"[\s\S]*?\}(?:\s*\})?/g) || [];
   for (const block of actionJsonMatch) {
     pushParsed(block);
   }
@@ -227,6 +227,21 @@ export function extractProposalFromResponse(response: AskOmniResponse): Prefille
         priority: args.priority === 'low' || args.priority === 'high' ? args.priority : 'medium',
         notes: typeof args.notes === 'string' ? args.notes : undefined,
       };
+    }
+    if (name === 'propose_archive_schedule') {
+      const semesterName =
+        typeof args.semesterName === 'string'
+          ? args.semesterName.trim()
+          : typeof args.title === 'string'
+            ? args.title.trim()
+            : '';
+      if (semesterName) {
+        return {
+          type: 'archive_schedule',
+          title: semesterName,
+          semesterName,
+        };
+      }
     }
     if ((name === 'propose_calendar_event' || name === 'schedule_event') && typeof args.title === 'string') {
       const date = typeof args.date === 'string' ? args.date : '';

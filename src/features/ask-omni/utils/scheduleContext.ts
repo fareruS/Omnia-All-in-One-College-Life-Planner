@@ -114,11 +114,36 @@ export function getScheduleContext() {
       notes: t.notes ? t.notes.slice(0, 100) : undefined,
     }));
 
+  // Include archived semester schedules (summary + compact classes)
+  const scheduleArchives = ds.getScheduleArchives().slice(0, 10).map((arc) => {
+    const summary = ds.summarizeScheduleArchive(arc);
+    return {
+      id: arc.id,
+      semesterName: arc.semesterName,
+      archivedAt: arc.archivedAt.slice(0, 10),
+      courseCount: summary.uniqueCourseCount,
+      sessionCount: summary.sessionCount,
+      totalWeeklyHours: summary.totalWeeklyHours,
+      instructors: summary.instructors,
+      classes: arc.classes.map((c) => ({
+        code: c.kode,
+        name: c.nama_kelas,
+        day: c.hari,
+        startTime: c.jam_mulai,
+        endTime: c.jam_selesai || undefined,
+        room: c.ruangan || undefined,
+        instructor: c.instructor || undefined,
+      })),
+    };
+  });
+
   return {
     currentDate: todayDateString,
     yesterdayDate: yesterdayDateString,
     throughDate: lastDate,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    termName: ds.getSettings()?.termName || undefined,
+    activeClassCount: courses.size,
     dates: dates.map((date) => ({
       date: toDateString(date),
       weekday: date.toLocaleDateString('en-US', { weekday: 'long' }),
@@ -127,5 +152,6 @@ export function getScheduleContext() {
     calendarEvents,
     tasks: tasksContext,
     recentTransactions,
+    scheduleArchives,
   };
 }

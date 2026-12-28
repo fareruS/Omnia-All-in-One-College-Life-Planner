@@ -17,6 +17,58 @@ export function ProposalFields({
   lang,
   onChangeData,
 }: ProposalFieldsProps) {
+  if (data.type === 'archive_schedule') {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+        <div
+          style={{
+            padding: '0.625rem 0.75rem',
+            borderRadius: 'var(--radius-sm)',
+            background: 'var(--surface-container)',
+            border: '1px solid var(--outline-variant)',
+            color: 'var(--on-surface-variant)',
+            fontSize: '0.8125rem',
+            lineHeight: 1.45,
+          }}
+        >
+          {lang === 'id'
+            ? `${courses.length} kelas aktif saat ini akan disimpan ke arsip semester dan jadwal aktif akan dikosongkan.`
+            : `${courses.length} active classes will be saved to the semester archive and cleared from your active timetable.`}
+        </div>
+
+        <div>
+          <label
+            htmlFor="omni-archive-semester-name"
+            style={{
+              display: 'block',
+              fontSize: '0.8125rem',
+              fontWeight: 600,
+              color: 'var(--on-surface)',
+              marginBottom: '0.25rem',
+            }}
+          >
+            {lang === 'id' ? 'Nama Semester Arsip *' : 'Archive Semester Name *'}
+          </label>
+          <input
+            id="omni-archive-semester-name"
+            type="text"
+            value={data.semesterName ?? data.title}
+            maxLength={120}
+            onChange={(e) =>
+              onChangeData((prev) => ({
+                ...prev,
+                semesterName: e.target.value,
+                title: e.target.value,
+              }))
+            }
+            placeholder={lang === 'id' ? 'Contoh: Semester Ganjil 2026' : 'e.g. Fall 2026'}
+            style={{ width: '100%', boxSizing: 'border-box' }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (data.type === 'note') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>

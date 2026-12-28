@@ -76,6 +76,10 @@ export async function saveProposalToOmnia(data: PrefilledData): Promise<{
       });
       confirmationText = `Catatan **${newNote.title}** berhasil disimpan.`;
     }
+  } else if (data.type === 'archive_schedule') {
+    const name = (data.semesterName || data.title || '').trim();
+    const archive = await ds.archiveCurrentSchedule(name);
+    confirmationText = `Jadwal **${archive.semesterName}** (${archive.classCount} kelas) berhasil diarsipkan.`;
   }
 
   return { confirmationText, savedAmount };

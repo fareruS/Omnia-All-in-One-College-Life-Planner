@@ -105,7 +105,7 @@ export interface BreakWeek {
 }
 
 export interface PrefilledData {
-  type: 'event' | 'task' | 'expense' | 'note';
+  type: 'event' | 'task' | 'expense' | 'note' | 'archive_schedule';
   title: string;
   date?: string;
   startTime?: string;
@@ -127,6 +127,8 @@ export interface PrefilledData {
   assignmentId?: string;
   noteId?: string;
   mode?: 'create' | 'append';
+  // For schedule archiving
+  semesterName?: string;
 }
 
 export interface ChatMessage {

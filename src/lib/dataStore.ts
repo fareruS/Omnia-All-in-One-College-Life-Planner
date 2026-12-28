@@ -8,6 +8,8 @@ import type {
   UserSettings,
   UserProfile,
   ChatMessage,
+  ArchivedClassItem,
+  ScheduleArchive,
 } from '../types';
 import { supabase } from './supabase';
 import { getCurrencyScale, normalizeCurrency } from './currency';
@@ -23,6 +25,7 @@ export let activeUserId: string | null = null;
 export let courses: Course[] = [];
 export let classSessions: ClassSession[] = [];
 export let sessionExceptions: SessionException[] = [];
+export let scheduleArchives: ScheduleArchive[] = [];
 export let events: CalendarEvent[] = [];
 export let assignments: Assignment[] = [];
 export let transactions: Transaction[] = [];
@@ -58,6 +61,9 @@ export function setClassSessions(next: ClassSession[]) {
 }
 export function setSessionExceptions(next: SessionException[]) {
   sessionExceptions = next;
+}
+export function setScheduleArchives(next: ScheduleArchive[]) {
+  scheduleArchives = next;
 }
 export function setEvents(next: CalendarEvent[]) {
   events = next;
@@ -132,6 +138,52 @@ export async function refreshSessionExceptions() {
     .eq('user_id', activeUserId);
   if (error) throw error;
   sessionExceptions = ((data || []) as DbRow[]).map(exceptionFromRow);
+}
+
+const ARCHIVE_DAY_ORDER: Record<string, number> = {
+  senin: 1,
+  selasa: 2,
+  rabu: 3,
+  kamis: 4,
+  jumat: 5,
+  sabtu: 6,
+  minggu: 7,
+};
+
+export function sortArchivedClasses(items: ArchivedClassItem[]): ArchivedClassItem[] {
+  return [...items].sort((a, b) => {
+    const dayDiff =
+      (ARCHIVE_DAY_ORDER[a.hari.toLowerCase()] ?? 99) -
+      (ARCHIVE_DAY_ORDER[b.hari.toLowerCase()] ?? 99);
+    if (dayDiff !== 0) return dayDiff;
+    return (a.jam_mulai || '').localeCompare(b.jam_mulai || '');
+  });
+}
+
+export function mapScheduleArchiveRow(row: DbRow): ScheduleArchive {
+  const rawClasses = Array.isArray(row.classes_snapshot)
+    ? (row.classes_snapshot as ArchivedClassItem[])
+    : [];
+  const classes = sortArchivedClasses(rawClasses);
+  const count = Number(row.class_count);
+  return {
+    id: rowText(row, 'id'),
+    semesterName: rowText(row, 'semester_name'),
+    classes,
+    classCount: Number.isFinite(count) ? count : classes.length,
+    archivedAt: rowText(row, 'archived_at', new Date().toISOString()),
+  };
+}
+
+export async function refreshScheduleArchives() {
+  if (!activeUserId) return;
+  const { data, error } = await getClient()
+    .from('schedule_archives')
+    .select('id, semester_name, classes_snapshot, class_count, archived_at')
+    .eq('user_id', activeUserId)
+    .order('archived_at', { ascending: false });
+  if (error) throw error;
+  scheduleArchives = ((data || []) as DbRow[]).map(mapScheduleArchiveRow);
 }
 
 export async function persistSessionException(exception: SessionException) {
@@ -355,7 +407,12 @@ export async function refreshTable(table: DataTable, attempt = 0): Promise<void>
 
 export async function loadUserData(userId: string) {
   activeUserId = userId;
-  await refreshSessionExceptions();
+  await Promise.all([
+    refreshSessionExceptions(),
+    refreshScheduleArchives().catch(() => {
+      scheduleArchives = [];
+    }),
+  ]);
   settings = { ...settings, currency: 'IDR' };
   await refreshTable('user_settings');
   await Promise.all(
@@ -368,6 +425,7 @@ export function clearUserData() {
   courses = [];
   classSessions = [];
   sessionExceptions = [];
+  scheduleArchives = [];
   events = [];
   assignments = [];
   transactions = [];

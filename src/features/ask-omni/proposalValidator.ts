@@ -18,6 +18,9 @@ export function formatPrefilledSummary(data: PrefilledData): string {
   if (data.type === 'note') {
     return `${data.mode === 'append' ? 'Tambahkan Catatan' : 'Catatan Baru'}: "${data.title}"`;
   }
+  if (data.type === 'archive_schedule') {
+    return `Arsipkan Jadwal: "${data.semesterName || data.title}"`;
+  }
   return `Schedule Event: "${data.title}" on ${data.date}${data.startTime ? ` at ${data.startTime}${data.endTime ? `–${data.endTime}` : ''}` : ''}${data.location && data.location !== 'Campus' ? ` • ${data.location}` : ''}`;
 }
 
@@ -49,6 +52,24 @@ export function validateProposal(
   }
   if (data.title.trim().length > 200) {
     return { valid: false, error: lang === 'id' ? 'Judul maksimal 200 karakter.' : 'Title cannot exceed 200 characters.' };
+  }
+
+  // Schedule archive specific validation
+  if (data.type === 'archive_schedule') {
+    const name = (data.semesterName || data.title || '').trim();
+    if (!name) {
+      return {
+        valid: false,
+        error: lang === 'id' ? 'Nama semester arsip wajib diisi.' : 'Semester archive name is required.',
+      };
+    }
+    if (name.length > 120) {
+      return {
+        valid: false,
+        error: lang === 'id' ? 'Nama semester maksimal 120 karakter.' : 'Semester name cannot exceed 120 characters.',
+      };
+    }
+    return { valid: true };
   }
 
   // Note specific validation
@@ -126,6 +147,14 @@ export function mapProposedActionToPrefilled(action: ProposedAction): PrefilledD
       courseId: action.courseId,
       priority: action.priority,
       notes: action.notes,
+    };
+  }
+  if (action.type === 'archive_schedule') {
+    const name = (action.semesterName || action.title || '').trim();
+    return {
+      type: 'archive_schedule',
+      title: name,
+      semesterName: name,
     };
   }
   if (action.type === 'note') {

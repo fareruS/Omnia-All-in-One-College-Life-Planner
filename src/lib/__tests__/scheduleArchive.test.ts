@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   sortArchivedClasses,
   mapScheduleArchiveRow,
+  summarizeScheduleArchive,
 } from '@/features/schedule/data/scheduleService';
+import { extractProposalFromResponse } from '@/features/ask-omni/aiIntentParser';
+import { validateProposal } from '@/features/ask-omni/proposalValidator';
 
 describe('scheduleArchive helpers', () => {
   it('sorts archived classes by Indonesian weekday (Senin..Minggu) then start time', () => {
@@ -35,5 +38,65 @@ describe('scheduleArchive helpers', () => {
       archivedAt: '2026-12-28T00:00:00Z',
     });
     expect(archive.classes.map((c) => c.kode)).toEqual(['IF101', 'IF202']);
+  });
+
+  it('summarizes archived schedule courses, weekly hours, days, and instructors', () => {
+    const summary = summarizeScheduleArchive({
+      id: 'arc-2',
+      semesterName: 'Semester Genap 2026',
+      classCount: 3,
+      archivedAt: '2026-12-28T00:00:00Z',
+      classes: [
+        {
+          nama_kelas: 'PBO',
+          kode: 'IF201',
+          hari: 'senin',
+          jam_mulai: '08:00',
+          jam_selesai: '10:00',
+          instructor: 'Dr. Budi',
+        },
+        {
+          nama_kelas: 'PBO',
+          kode: 'IF201',
+          hari: 'rabu',
+          jam_mulai: '08:00',
+          jam_selesai: '09:30',
+          instructor: 'Dr. Budi',
+        },
+        {
+          nama_kelas: 'Basis Data',
+          kode: 'IF202',
+          hari: 'kamis',
+          jam_mulai: '13:00',
+          jam_selesai: '15:00',
+          instructor: 'Prof. Siti',
+        },
+      ],
+    });
+
+    expect(summary.uniqueCourseCount).toBe(2);
+    expect(summary.sessionCount).toBe(3);
+    expect(summary.totalWeeklyHours).toBe(5.5);
+    expect(summary.activeDays).toEqual(['senin', 'rabu', 'kamis']);
+    expect(summary.instructors).toEqual(['Dr. Budi', 'Prof. Siti']);
+  });
+
+  it('extracts and validates archive_schedule proposals from Ask Omni', () => {
+    const proposal = extractProposalFromResponse({
+      reply: 'Saya siapkan arsip jadwal semester ini.',
+      proposedAction: {
+        type: 'archive_schedule',
+        title: 'Semester Ganjil 2026',
+        semesterName: 'Semester Ganjil 2026',
+      },
+    });
+
+    expect(proposal).toMatchObject({
+      type: 'archive_schedule',
+      title: 'Semester Ganjil 2026',
+      semesterName: 'Semester Ganjil 2026',
+    });
+    expect(validateProposal(proposal!, 'id').valid).toBe(true);
+    expect(validateProposal({ type: 'archive_schedule', title: '   ', semesterName: '   ' }, 'id').valid).toBe(false);
   });
 });

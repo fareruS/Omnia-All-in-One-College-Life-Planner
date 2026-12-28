@@ -11,6 +11,8 @@ export interface AskOmniRequest {
     yesterdayDate?: string;
     throughDate: string;
     timezone: string;
+    termName?: string;
+    activeClassCount?: number;
     dates: Array<{ date: string; weekday: string }>;
     items: Array<{
       date: string;
@@ -40,6 +42,24 @@ export interface AskOmniRequest {
       paymentMethod?: string;
       notes?: string;
     }>;
+    scheduleArchives?: Array<{
+      id: string;
+      semesterName: string;
+      archivedAt: string;
+      courseCount: number;
+      sessionCount: number;
+      totalWeeklyHours: number;
+      instructors: string[];
+      classes: Array<{
+        code: string;
+        name: string;
+        day: string;
+        startTime: string;
+        endTime?: string;
+        room?: string;
+        instructor?: string;
+      }>;
+    }>;
   };
   pageContext?: {
     route: string;
@@ -65,7 +85,7 @@ export interface ProposedCalendarEvent {
 }
 
 export interface ProposedAction {
-  type: 'event' | 'task' | 'expense' | 'note';
+  type: 'event' | 'task' | 'expense' | 'note' | 'archive_schedule';
   title: string;
   date?: string;
   startTime?: string;
@@ -84,6 +104,8 @@ export interface ProposedAction {
   assignmentId?: string;
   noteId?: string;
   mode?: 'create' | 'append';
+  // Schedule archive specific
+  semesterName?: string;
 }
 
 export interface ModelAttempt {

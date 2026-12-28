@@ -29,6 +29,10 @@ import {
   persistSessionException,
   refreshTable,
   refreshSessionExceptions,
+  scheduleArchives,
+  setScheduleArchives,
+  sortArchivedClasses,
+  mapScheduleArchiveRow,
 } from '@/lib/dataStore';
 
 // ─── Courses ───
@@ -392,38 +396,78 @@ export async function redeemShareCode(code: string): Promise<SharePreview> {
 }
 
 // ─── Semester Schedule Archives ───
-const ARCHIVE_DAY_ORDER: Record<string, number> = {
-  senin: 1,
-  selasa: 2,
-  rabu: 3,
-  kamis: 4,
-  jumat: 5,
-  sabtu: 6,
-  minggu: 7,
-};
+export { sortArchivedClasses, mapScheduleArchiveRow };
 
-export function sortArchivedClasses(items: ArchivedClassItem[]): ArchivedClassItem[] {
-  return [...items].sort((a, b) => {
-    const dayDiff =
-      (ARCHIVE_DAY_ORDER[a.hari.toLowerCase()] ?? 99) -
-      (ARCHIVE_DAY_ORDER[b.hari.toLowerCase()] ?? 99);
-    if (dayDiff !== 0) return dayDiff;
-    return (a.jam_mulai || '').localeCompare(b.jam_mulai || '');
-  });
+export function getScheduleArchives(): ScheduleArchive[] {
+  return scheduleArchives;
 }
 
-export function mapScheduleArchiveRow(row: Record<string, unknown>): ScheduleArchive {
-  const rawClasses = Array.isArray(row.classes_snapshot)
-    ? (row.classes_snapshot as ArchivedClassItem[])
-    : [];
-  const classes = sortArchivedClasses(rawClasses);
-  const count = Number(row.class_count);
+export interface ScheduleArchiveSummary {
+  uniqueCourseCount: number;
+  sessionCount: number;
+  totalWeeklyHours: number;
+  activeDays: string[];
+  instructors: string[];
+  courses: Array<{
+    code: string;
+    name: string;
+    instructor?: string;
+    color: string;
+    sessionCount: number;
+    sessions: ArchivedClassItem[];
+  }>;
+}
+
+function parseMinutes(hhmm?: string | null): number | null {
+  if (!hhmm) return null;
+  const match = hhmm.match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+export function summarizeScheduleArchive(archive: ScheduleArchive): ScheduleArchiveSummary {
+  const courseMap = new Map<string, ScheduleArchiveSummary['courses'][number]>();
+  const daySet = new Set<string>();
+  const instructorSet = new Set<string>();
+  let totalMinutes = 0;
+
+  for (const item of sortArchivedClasses(archive.classes)) {
+    const key = `${(item.kode || '').trim().toUpperCase()}::${item.nama_kelas.trim().toLowerCase()}`;
+    const existing = courseMap.get(key);
+    if (existing) {
+      existing.sessionCount += 1;
+      existing.sessions.push(item);
+      if (!existing.instructor && item.instructor?.trim()) {
+        existing.instructor = item.instructor.trim();
+      }
+    } else {
+      courseMap.set(key, {
+        code: item.kode || '',
+        name: item.nama_kelas,
+        instructor: item.instructor?.trim() || undefined,
+        color: item.warna || '#1b4332',
+        sessionCount: 1,
+        sessions: [item],
+      });
+    }
+
+    if (item.hari) daySet.add(item.hari.toLowerCase());
+    if (item.instructor?.trim()) instructorSet.add(item.instructor.trim());
+
+    const start = parseMinutes(item.jam_mulai);
+    const end = parseMinutes(item.jam_selesai);
+    if (start !== null && end !== null && end > start) {
+      totalMinutes += end - start;
+    }
+  }
+
   return {
-    id: String(row.id),
-    semesterName: String(row.semester_name || ''),
-    classes,
-    classCount: Number.isFinite(count) ? count : classes.length,
-    archivedAt: String(row.archived_at || new Date().toISOString()),
+    uniqueCourseCount: courseMap.size,
+    sessionCount: archive.classes.length,
+    totalWeeklyHours: Math.round((totalMinutes / 60) * 10) / 10,
+    activeDays: Array.from(daySet),
+    instructors: Array.from(instructorSet),
+    courses: Array.from(courseMap.values()),
   };
 }
 
@@ -435,7 +479,10 @@ export async function listScheduleArchives(): Promise<ScheduleArchive[]> {
     .eq('user_id', activeUserId)
     .order('archived_at', { ascending: false });
   if (error) throw new Error(errorMessage(error));
-  return ((data || []) as Record<string, unknown>[]).map(mapScheduleArchiveRow);
+  const list = ((data || []) as Record<string, unknown>[]).map(mapScheduleArchiveRow);
+  setScheduleArchives(list);
+  notify();
+  return list;
 }
 
 export async function archiveCurrentSchedule(semesterName: string): Promise<ScheduleArchive> {
@@ -445,9 +492,11 @@ export async function archiveCurrentSchedule(semesterName: string): Promise<Sche
     p_semester_name: trimmed,
   });
   if (error) throw new Error(errorMessage(error));
+  const created = mapScheduleArchiveRow(data as Record<string, unknown>);
+  setScheduleArchives([created, ...scheduleArchives.filter((a) => a.id !== created.id)]);
   await Promise.all([refreshTable('classes'), refreshSessionExceptions()]);
   notify();
-  return mapScheduleArchiveRow(data as Record<string, unknown>);
+  return created;
 }
 
 export async function restoreScheduleArchive(
@@ -472,4 +521,6 @@ export async function deleteScheduleArchive(archiveId: string): Promise<void> {
     .eq('id', archiveId)
     .eq('user_id', activeUserId);
   if (error) throw new Error(errorMessage(error));
+  setScheduleArchives(scheduleArchives.filter((item) => item.id !== archiveId));
+  notify();
 }

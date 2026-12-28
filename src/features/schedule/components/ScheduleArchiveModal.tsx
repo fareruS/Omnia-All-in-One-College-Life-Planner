@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Archive, RotateCcw, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Archive, RotateCcw, Trash2, ChevronDown, ChevronUp, BookOpen, Clock, Users } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { useToast } from '@/components/Toast';
 import { useLanguage } from '@/lib/useLanguage';
@@ -412,56 +412,125 @@ export function ScheduleArchiveModal({
                       </div>
                     )}
 
-                    {isExpanded && (
-                      <div
-                        style={{
-                          borderTop: '1px solid var(--outline-variant)',
-                          paddingTop: '0.5rem',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '0.375rem',
-                        }}
-                      >
-                        {archive.classes.map((cls, idx) => {
-                          const dayLabel =
-                            DAY_LABELS[cls.hari.toLowerCase()]?.[isId ? 'id' : 'en'] || cls.hari;
-                          return (
+                    {isExpanded && (() => {
+                      const summary = ds.summarizeScheduleArchive(archive);
+                      return (
+                        <div
+                          style={{
+                            borderTop: '1px solid var(--outline-variant)',
+                            paddingTop: '0.75rem',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.75rem',
+                          }}
+                        >
+                          {/* Semester Summary Strip */}
+                          <div
+                            style={{
+                              padding: '0.75rem',
+                              borderRadius: 8,
+                              background: 'var(--surface-container)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '0.5rem',
+                            }}
+                          >
                             <div
-                              key={`${cls.kode}-${cls.hari}-${cls.jam_mulai}-${idx}`}
                               style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
                                 gap: '0.5rem',
-                                fontSize: '0.8125rem',
-                                padding: '0.3rem 0.4rem',
-                                borderRadius: 6,
-                                background: 'var(--surface-container-low)',
                               }}
                             >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
-                                <span
-                                  style={{
-                                    width: 8,
-                                    height: 8,
-                                    borderRadius: 2,
-                                    background: cls.warna || 'var(--primary)',
-                                    flexShrink: 0,
-                                  }}
-                                />
-                                <span style={{ fontWeight: 600, color: 'var(--on-surface)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {cls.kode ? `${cls.kode} · ` : ''}{cls.nama_kelas}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', fontWeight: 700 }}>
+                                <BookOpen size={14} color="var(--primary)" aria-hidden="true" />
+                                <span className="tabular-nums">
+                                  {summary.uniqueCourseCount} {isId ? 'matkul' : 'courses'}
                                 </span>
                               </div>
-                              <div className="tabular-nums" style={{ fontSize: '0.75rem', color: 'var(--on-surface-variant)', flexShrink: 0 }}>
-                                {dayLabel}, {cls.jam_mulai}{cls.jam_selesai ? `–${cls.jam_selesai}` : ''}
-                                {cls.ruangan ? ` · ${cls.ruangan}` : ''}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', fontWeight: 700 }}>
+                                <Clock size={14} color="var(--primary)" aria-hidden="true" />
+                                <span className="tabular-nums">
+                                  {summary.totalWeeklyHours} {isId ? 'jam/mg' : 'hrs/wk'}
+                                </span>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', fontWeight: 700 }}>
+                                <Users size={14} color="var(--primary)" aria-hidden="true" />
+                                <span className="tabular-nums">
+                                  {summary.sessionCount} {isId ? 'sesi' : 'sessions'}
+                                </span>
                               </div>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
+
+                            {summary.activeDays.length > 0 && (
+                              <div style={{ fontSize: '0.75rem', color: 'var(--on-surface-variant)' }}>
+                                <strong>{isId ? 'Hari aktif:' : 'Active days:'}</strong>{' '}
+                                {summary.activeDays
+                                  .map((d) => DAY_LABELS[d]?.[isId ? 'id' : 'en'] || d)
+                                  .join(', ')}
+                              </div>
+                            )}
+
+                            {summary.instructors.length > 0 && (
+                              <div style={{ fontSize: '0.75rem', color: 'var(--on-surface-variant)' }}>
+                                <strong>{isId ? 'Dosen:' : 'Instructors:'}</strong>{' '}
+                                {summary.instructors.join(', ')}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Detailed Class Timetable List */}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+                            {archive.classes.map((cls, idx) => {
+                              const dayLabel =
+                                DAY_LABELS[cls.hari.toLowerCase()]?.[isId ? 'id' : 'en'] || cls.hari;
+                              return (
+                                <div
+                                  key={`${cls.kode}-${cls.hari}-${cls.jam_mulai}-${idx}`}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '0.5rem',
+                                    fontSize: '0.8125rem',
+                                    padding: '0.45rem 0.6rem',
+                                    borderRadius: 8,
+                                    background: 'var(--surface-container-low)',
+                                    flexWrap: 'wrap',
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+                                    <span
+                                      style={{
+                                        width: 8,
+                                        height: 8,
+                                        borderRadius: 2,
+                                        background: cls.warna || 'var(--primary)',
+                                        flexShrink: 0,
+                                      }}
+                                    />
+                                    <div style={{ minWidth: 0 }}>
+                                      <div style={{ fontWeight: 600, color: 'var(--on-surface)' }}>
+                                        {cls.kode ? `${cls.kode} · ` : ''}{cls.nama_kelas}
+                                      </div>
+                                      {(cls.instructor || cls.tipe) && (
+                                        <div style={{ fontSize: '0.72rem', color: 'var(--on-surface-variant)' }}>
+                                          {[cls.tipe, cls.instructor].filter(Boolean).join(' · ')}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="tabular-nums" style={{ fontSize: '0.75rem', color: 'var(--on-surface-variant)', flexShrink: 0 }}>
+                                    {dayLabel}, {cls.jam_mulai}{cls.jam_selesai ? `–${cls.jam_selesai}` : ''}
+                                    {cls.ruangan ? ` · ${cls.ruangan}` : ''}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}

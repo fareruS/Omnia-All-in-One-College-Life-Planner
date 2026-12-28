@@ -43,7 +43,9 @@ export function PrefilledProposalModal({
             ? prefilledModal.data.mode === 'append'
               ? lang === 'id' ? 'Tambahkan ke catatan' : 'Append to note'
               : lang === 'id' ? 'Simpan catatan kuliah' : 'Save note'
-            : lang === 'id' ? 'Tambah acara ke jadwal' : 'Add schedule event';
+            : prefilledModal.data.type === 'archive_schedule'
+              ? lang === 'id' ? 'Arsipkan jadwal semester' : 'Archive semester schedule'
+              : lang === 'id' ? 'Tambah acara ke jadwal' : 'Add schedule event';
     const total = receiptSavedAmounts.length + receiptQueue.length + 1;
     if (total > 1) {
       const current = receiptSavedAmounts.length + 1;
@@ -79,64 +81,66 @@ export function PrefilledProposalModal({
         </div>
 
         {/* Type Switcher Tabs */}
-        <div>
-          <label
-            style={{
-              display: 'block',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              color: 'var(--on-surface-variant)',
-              marginBottom: '0.375rem',
-            }}
-          >
-            Category Type
-          </label>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '0.375rem',
-              background: 'var(--surface-container)',
-              padding: '0.25rem',
-              borderRadius: 8,
-            }}
-          >
-            {[
-              { id: 'event' as const, label: 'Schedule Event', icon: <Calendar size={14} /> },
-              { id: 'task' as const, label: 'Task / HW', icon: <CheckSquare size={14} /> },
-              { id: 'expense' as const, label: 'Expense', icon: <DollarSign size={14} /> },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => onChangeData((prev) => ({ ...prev, type: tab.id }))}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.375rem',
-                  padding: '0.45rem 0.5rem',
-                  borderRadius: 6,
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  border: 'none',
-                  cursor: 'pointer',
-                  background:
-                    data.type === tab.id ? 'var(--surface-container-lowest)' : 'transparent',
-                  color: data.type === tab.id ? 'var(--primary)' : 'var(--on-surface-variant)',
-                  boxShadow: data.type === tab.id ? 'var(--shadow-xs)' : 'none',
-                  transition:
-                    'background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
-                }}
-              >
-                {tab.icon}
-                {tab.label}
-              </button>
-            ))}
+        {data.type !== 'archive_schedule' && data.type !== 'note' && (
+          <div>
+            <label
+              style={{
+                display: 'block',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                color: 'var(--on-surface-variant)',
+                marginBottom: '0.375rem',
+              }}
+            >
+              Category Type
+            </label>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: '0.375rem',
+                background: 'var(--surface-container)',
+                padding: '0.25rem',
+                borderRadius: 8,
+              }}
+            >
+              {[
+                { id: 'event' as const, label: 'Schedule Event', icon: <Calendar size={14} /> },
+                { id: 'task' as const, label: 'Task / HW', icon: <CheckSquare size={14} /> },
+                { id: 'expense' as const, label: 'Expense', icon: <DollarSign size={14} /> },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onChangeData((prev) => ({ ...prev, type: tab.id }))}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.375rem',
+                    padding: '0.45rem 0.5rem',
+                    borderRadius: 6,
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    border: 'none',
+                    cursor: 'pointer',
+                    background:
+                      data.type === tab.id ? 'var(--surface-container-lowest)' : 'transparent',
+                    color: data.type === tab.id ? 'var(--primary)' : 'var(--on-surface-variant)',
+                    boxShadow: data.type === tab.id ? 'var(--shadow-xs)' : 'none',
+                    transition:
+                      'background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
+                  }}
+                >
+                  {tab.icon}
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Form Fields */}
         <ProposalFields
