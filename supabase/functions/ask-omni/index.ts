@@ -1022,10 +1022,10 @@ Deno.serve(async (request) => {
       || /\?$/.test(message.trim())
       || /\b(keuangan|pengeluaran|tugas|jadwal)\b.*\b(kemarin|hari ini|besok|minggu ini|bulan ini)\b/i.test(message);
 
-    // Archive current schedule command (not a read query about existing archives)
-    const isArchiveScheduleIntent = !isQueryIntent && (
-      /\b(arsip|arsipkan|archive)\b.*\b(jadwal|kelas|semester|schedule|matkul)\b/i.test(message)
-      || /\b(simpan|pindah|pindahkan|masukkan|masukan)\b.*\b(jadwal|kelas)\b.*\b(arsip|archive)\b/i.test(message)
+    // Archive current schedule command (handles typos like "semster" and omitting "jadwal")
+    const isArchiveScheduleIntent = !isQueryIntent && !/\b(catatan|note|notes)\b/i.test(message) && (
+      /\b(arsip|arsipkan|diarsipkan|archive|mengarsip|mengarsipkan)\b/i.test(message)
+      || /\b(simpan|pindah|pindahkan|masukkan|masukan)\b.*\b(jadwal|kelas|sem[aei]?ster)\b.*\b(arsip|archive)\b/i.test(message)
     );
 
     // Schedule-specific: user mentions time ranges or scheduling keywords with times/dates
@@ -1040,9 +1040,9 @@ Deno.serve(async (request) => {
       && /\b(tambah|tambahin|tambahkan|buat|buatkan|masukkan|masukan|masukin|jadikan|taruh|input|masuk|set|agendakan)\b/i.test(message))
       || /\b(ke\s+tugas|jadi\s+tugas|sebagai\s+tugas)\b/i.test(message);
 
-    // Only allow note proposal if user didn't express a schedule or task intent
-    const isNoteActionIntent = !isScheduleActionIntent && !isTaskActionIntent && /\b(catat|catatkan|buatkan catatan|tambah catatan|tulis catatan|rangkum|ringkas|buat quiz|checklist|append|sisipkan ke catatan)\b/i.test(message);
-    const isGeneralActionIntent = /\b(add|create|schedule|save|plan|book|tambah|tambahin|tambahkan|buat|buatkan|jadwalkan|agendakan|masukkan|masukan|masukin|catat|catatkan|log|beli|bayar)\b/i.test(message);
+    // Only allow note proposal if user didn't express a schedule, task, or archive intent
+    const isNoteActionIntent = !isScheduleActionIntent && !isTaskActionIntent && !isArchiveScheduleIntent && /\b(catat|catatkan|buatkan catatan|tambah catatan|tulis catatan|rangkum|ringkas|buat quiz|checklist|append|sisipkan ke catatan)\b/i.test(message);
+    const isGeneralActionIntent = /\b(add|create|schedule|save|plan|book|archive|tambah|tambahin|tambahkan|buat|buatkan|jadwalkan|agendakan|masukkan|masukan|masukin|catat|catatkan|arsip|arsipkan|log|beli|bayar)\b/i.test(message);
 
     const lastAssistantMessage = [...history].reverse().find((m) => m.role === 'assistant')?.content || '';
     const isAwaitingScheduleAnswer = /jam berapa|kapan acaranya|kapan dimulai|mau dijadwalkan jam berapa/i.test(lastAssistantMessage);

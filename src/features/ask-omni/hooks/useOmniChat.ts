@@ -161,7 +161,7 @@ export function useOmniChat(options?: UseOmniChatOptions) {
       let aiPrefilled: PrefilledData | undefined = undefined;
 
       if (response.proposedAction) {
-        aiPrefilled = mapProposedActionToPrefilled(response.proposedAction);
+        aiPrefilled = mapProposedActionToPrefilled(response.proposedAction) ?? undefined;
       }
       if (response.proposedActions && response.proposedActions.length > 0) {
         const mapped = response.proposedActions

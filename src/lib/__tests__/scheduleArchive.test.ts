@@ -98,5 +98,9 @@ describe('scheduleArchive helpers', () => {
     });
     expect(validateProposal(proposal!, 'id').valid).toBe(true);
     expect(validateProposal({ type: 'archive_schedule', title: '   ', semesterName: '   ' }, 'id').valid).toBe(false);
+    expect(extractProposalFromResponse({
+      reply: 'unknown',
+      proposedAction: { type: 'unknown_future_type' as never, title: 'Test' },
+    })).toBeNull();
   });
 });

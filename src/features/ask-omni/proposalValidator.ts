@@ -125,7 +125,7 @@ export function validateProposal(
 /**
  * Maps a structured ProposedAction from AskOmniResponse to PrefilledData.
  */
-export function mapProposedActionToPrefilled(action: ProposedAction): PrefilledData {
+export function mapProposedActionToPrefilled(action: ProposedAction): PrefilledData | null {
   if (action.type === 'event') {
     return {
       type: 'event',
@@ -171,15 +171,18 @@ export function mapProposedActionToPrefilled(action: ProposedAction): PrefilledD
       mode: action.mode || 'create',
     };
   }
-  return {
-    type: 'expense',
-    title: action.title,
-    date: action.date || new Date().toISOString().split('T')[0],
-    amount: action.amount,
-    category: (action.category
-      ? normalizeTransactionCategory(action.category)
-      : 'Food & Groceries') as ExpenseCategory,
-    paymentMethod: action.paymentMethod || 'QRIS',
-    notes: action.notes,
-  };
+  if (action.type === 'expense') {
+    return {
+      type: 'expense',
+      title: action.title,
+      date: action.date || new Date().toISOString().split('T')[0],
+      amount: action.amount,
+      category: (action.category
+        ? normalizeTransactionCategory(action.category)
+        : 'Food & Groceries') as ExpenseCategory,
+      paymentMethod: action.paymentMethod || 'QRIS',
+      notes: action.notes,
+    };
+  }
+  return null;
 }
