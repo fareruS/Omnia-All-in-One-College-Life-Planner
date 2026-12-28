@@ -1,4 +1,11 @@
-import type { Course, ClassSession, SessionException, CalendarEvent } from '@/types';
+import type {
+  Course,
+  ClassSession,
+  SessionException,
+  CalendarEvent,
+  ArchivedClassItem,
+  ScheduleArchive,
+} from '@/types';
 import {
   courses,
   setCourses,
@@ -21,6 +28,7 @@ import {
   classRow,
   persistSessionException,
   refreshTable,
+  refreshSessionExceptions,
 } from '@/lib/dataStore';
 
 // ─── Courses ───
@@ -381,4 +389,87 @@ export async function redeemShareCode(code: string): Promise<SharePreview> {
   const imported = data as SharePreview;
   await Promise.all([refreshTable('classes'), refreshTable('assignments')]);
   return imported;
+}
+
+// ─── Semester Schedule Archives ───
+const ARCHIVE_DAY_ORDER: Record<string, number> = {
+  senin: 1,
+  selasa: 2,
+  rabu: 3,
+  kamis: 4,
+  jumat: 5,
+  sabtu: 6,
+  minggu: 7,
+};
+
+export function sortArchivedClasses(items: ArchivedClassItem[]): ArchivedClassItem[] {
+  return [...items].sort((a, b) => {
+    const dayDiff =
+      (ARCHIVE_DAY_ORDER[a.hari.toLowerCase()] ?? 99) -
+      (ARCHIVE_DAY_ORDER[b.hari.toLowerCase()] ?? 99);
+    if (dayDiff !== 0) return dayDiff;
+    return (a.jam_mulai || '').localeCompare(b.jam_mulai || '');
+  });
+}
+
+export function mapScheduleArchiveRow(row: Record<string, unknown>): ScheduleArchive {
+  const rawClasses = Array.isArray(row.classes_snapshot)
+    ? (row.classes_snapshot as ArchivedClassItem[])
+    : [];
+  const classes = sortArchivedClasses(rawClasses);
+  const count = Number(row.class_count);
+  return {
+    id: String(row.id),
+    semesterName: String(row.semester_name || ''),
+    classes,
+    classCount: Number.isFinite(count) ? count : classes.length,
+    archivedAt: String(row.archived_at || new Date().toISOString()),
+  };
+}
+
+export async function listScheduleArchives(): Promise<ScheduleArchive[]> {
+  if (!activeUserId) return [];
+  const { data, error } = await getClient()
+    .from('schedule_archives')
+    .select('id, semester_name, classes_snapshot, class_count, archived_at')
+    .eq('user_id', activeUserId)
+    .order('archived_at', { ascending: false });
+  if (error) throw new Error(errorMessage(error));
+  return ((data || []) as Record<string, unknown>[]).map(mapScheduleArchiveRow);
+}
+
+export async function archiveCurrentSchedule(semesterName: string): Promise<ScheduleArchive> {
+  const trimmed = semesterName.trim();
+  if (!trimmed) throw new Error('Nama semester wajib diisi.');
+  const { data, error } = await getClient().rpc('archive_current_schedule', {
+    p_semester_name: trimmed,
+  });
+  if (error) throw new Error(errorMessage(error));
+  await Promise.all([refreshTable('classes'), refreshSessionExceptions()]);
+  notify();
+  return mapScheduleArchiveRow(data as Record<string, unknown>);
+}
+
+export async function restoreScheduleArchive(
+  archiveId: string,
+  replaceCurrent = false
+): Promise<number> {
+  const { data, error } = await getClient().rpc('restore_schedule_archive', {
+    p_archive_id: archiveId,
+    p_replace_current: replaceCurrent,
+  });
+  if (error) throw new Error(errorMessage(error));
+  await Promise.all([refreshTable('classes'), refreshSessionExceptions()]);
+  notify();
+  return typeof data === 'number' ? data : Number(data) || 0;
+}
+
+export async function deleteScheduleArchive(archiveId: string): Promise<void> {
+  if (!activeUserId) throw new Error('Sign in before deleting an archive.');
+  const { error } = await getClient()
+    .from('schedule_archives')
+    .delete()
+    .eq('id', archiveId)
+    .eq('user_id', activeUserId);
+  if (error) throw new Error(errorMessage(error));
 }

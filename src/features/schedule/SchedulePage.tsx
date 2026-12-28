@@ -15,6 +15,7 @@ import { ScheduleRightPanel } from './components/ScheduleRightPanel';
 import { AddClassModal } from './components/AddClassModal';
 import { ClassDetailsModal } from './components/ClassDetailsModal';
 import { ScheduleAddEventModal } from './components/ScheduleAddEventModal';
+import { ScheduleArchiveModal } from './components/ScheduleArchiveModal';
 import { useScheduleData } from './hooks/useScheduleData';
 
 export function SchedulePage() {
@@ -34,6 +35,7 @@ export function SchedulePage() {
 
   const [showAddClass, setShowAddClass] = useState(false);
   const [showAddEvent, setShowAddEvent] = useState(false);
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareCode, setShareCode] = useState('');
   const [isCreatingShareCode, setIsCreatingShareCode] = useState(false);
@@ -167,6 +169,7 @@ export function SchedulePage() {
         onOpenAddClass={() => setShowAddClass(true)}
         onOpenAddEvent={() => setShowAddEvent(true)}
         onOpenShare={() => void handleCreateShareCode()}
+        onOpenArchive={() => setShowArchiveModal(true)}
       />
 
       {/* Mobile Glance Card: Up Next Class */}
@@ -455,6 +458,13 @@ export function SchedulePage() {
         isOpen={showAddEvent}
         onClose={() => setShowAddEvent(false)}
         defaultDate={toDateString(currentDate)}
+      />
+
+      <ScheduleArchiveModal
+        isOpen={showArchiveModal}
+        onClose={() => setShowArchiveModal(false)}
+        activeClassCount={courseMap.size}
+        defaultSemesterName={settings?.termName || ''}
       />
     </div>
   );

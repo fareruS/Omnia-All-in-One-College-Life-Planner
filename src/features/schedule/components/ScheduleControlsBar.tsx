@@ -1,4 +1,4 @@
-import { Share2 } from 'lucide-react';
+import { Share2, Archive } from 'lucide-react';
 import { getMonthName, formatDateShort } from '@/lib/dateUtils';
 import { translations } from '@/lib/i18n';
 
@@ -12,6 +12,7 @@ interface ScheduleControlsBarProps {
   onOpenAddClass: () => void;
   onOpenAddEvent: () => void;
   onOpenShare: () => void;
+  onOpenArchive: () => void;
 }
 
 export function ScheduleControlsBar({
@@ -24,6 +25,7 @@ export function ScheduleControlsBar({
   onOpenAddClass,
   onOpenAddEvent,
   onOpenShare,
+  onOpenArchive,
 }: ScheduleControlsBarProps) {
   const t = translations[lang];
   const isId = lang === 'id';
@@ -131,6 +133,15 @@ export function ScheduleControlsBar({
         className="schedule-actions"
         style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
       >
+        <button
+          type="button"
+          className="btn-outline"
+          onClick={onOpenArchive}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
+        >
+          <Archive size={15} aria-hidden="true" />
+          {isId ? 'Arsip' : 'Archive'}
+        </button>
         <button
           type="button"
           className="btn-outline"

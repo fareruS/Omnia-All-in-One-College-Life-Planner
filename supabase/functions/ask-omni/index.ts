@@ -5,7 +5,7 @@ const corsHeaders = {
 };
 
 // ─── MODEL CONFIGURATION ───
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+const GEMINI_MODELS = ['gemini-3.8-flash'];
 const OLLAMA_MODEL = Deno.env.get('OLLAMA_MODEL') || 'gemma4:31b';
 const FRIENDLY_FALLBACK = 'Omni is having trouble replying right now. Please try again in a moment.';
 const VISION_FALLBACK = 'Maaf, Omni belum bisa membaca gambar saat ini. Coba lagi besok ya.';

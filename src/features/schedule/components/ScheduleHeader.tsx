@@ -31,6 +31,7 @@ interface ScheduleHeaderProps {
   onOpenAddClass: () => void;
   onOpenAddEvent: () => void;
   onOpenShare: () => void;
+  onOpenArchive: () => void;
 }
 
 export function ScheduleHeader({
@@ -52,6 +53,7 @@ export function ScheduleHeader({
   onOpenAddClass,
   onOpenAddEvent,
   onOpenShare,
+  onOpenArchive,
 }: ScheduleHeaderProps) {
   const isId = lang === 'id';
 
@@ -82,6 +84,7 @@ export function ScheduleHeader({
         goToToday={goToToday}
         onOpenAddClass={onOpenAddClass}
         onOpenShare={onOpenShare}
+        onOpenArchive={onOpenArchive}
       />
 
       <ScheduleControlsBar
@@ -94,6 +97,7 @@ export function ScheduleHeader({
         onOpenAddClass={onOpenAddClass}
         onOpenAddEvent={onOpenAddEvent}
         onOpenShare={onOpenShare}
+        onOpenArchive={onOpenArchive}
       />
     </>
   );

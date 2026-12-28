@@ -1,4 +1,4 @@
-import { Share2 } from 'lucide-react';
+import { Share2, Archive } from 'lucide-react';
 import { getMonthName, getDayName, isToday } from '@/lib/dateUtils';
 import { translations } from '@/lib/i18n';
 
@@ -13,6 +13,7 @@ interface ScheduleMobileHeaderProps {
   goToToday: () => void;
   onOpenAddClass: () => void;
   onOpenShare: () => void;
+  onOpenArchive: () => void;
 }
 
 export function ScheduleMobileHeader({
@@ -26,6 +27,7 @@ export function ScheduleMobileHeader({
   goToToday,
   onOpenAddClass,
   onOpenShare,
+  onOpenArchive,
 }: ScheduleMobileHeaderProps) {
   const t = translations[lang];
   const isId = lang === 'id';
@@ -232,6 +234,22 @@ export function ScheduleMobileHeader({
             <path d="M12 5v14M5 12h14" />
           </svg>
           {isId ? 'Tambah acara' : 'Add event'}
+        </button>
+        <button
+          type="button"
+          className="btn-outline"
+          onClick={onOpenArchive}
+          aria-label={isId ? 'Arsip jadwal' : 'Schedule archive'}
+          style={{
+            padding: '0.45rem 0.625rem',
+            minHeight: 36,
+            borderRadius: 10,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Archive size={15} aria-hidden="true" />
         </button>
         <button
           type="button"

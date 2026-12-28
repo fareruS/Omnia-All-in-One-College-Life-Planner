@@ -224,3 +224,24 @@ export interface NoteFilter {
   isArchived?: boolean;
 }
 
+// ─── Schedule Archives ───
+export interface ArchivedClassItem {
+  nama_kelas: string;
+  kode: string;
+  instructor?: string | null;
+  ruangan?: string | null;
+  hari: string;
+  jam_mulai: string;
+  jam_selesai?: string | null;
+  tipe?: ClassSession['type'];
+  warna?: string | null;
+}
+
+export interface ScheduleArchive {
+  id: string;
+  semesterName: string;
+  classes: ArchivedClassItem[];
+  classCount: number;
+  archivedAt: string;
+}
+
